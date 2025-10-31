@@ -22,6 +22,19 @@ HANDLER = 'ingest_and_process.run'
 EXECUTE AS OWNER;
 
 ------------------------------------------------------------------------
+-- Create Daily Task @Midnight
+------------------------------------------------------------------------
+CREATE OR REPLACE TASK process_transcripts_task
+  WAREHOUSE = COMPUTE_WH 
+  SCHEDULE = 'USING CRON 0 0 * * * Asia/Jakarta'
+AS
+  CALL process_new_transcripts();
+
+GRANT EXECUTE TASK ON ACCOUNT TO ROLE SYSADMIN; -- Role grant
+
+ALTER TASK process_transcripts_task RESUME; -- Activate task
+
+------------------------------------------------------------------------
 -- Procedure #2: update_chunks_table
 ------------------------------------------------------------------------
 CREATE OR REPLACE TABLE DOCS_CHUNKS_TABLE ( 
@@ -128,8 +141,9 @@ ENABLED = TRUE
 ALLOWED_RECIPIENTS = (
     -- IMPORTANT: Replace these with your actual allowed email recipients
     -- Add all email addresses that should be able to receive emails from this tool
-    -- insert email here
-    'erwinsyah.hartono@gmail.com'
+    -- insert email here to add recipients BEFORE deploying
+    'erwinsyah.hartono@gmail.com',
+    'lucky@mii.co.id'
   );
 
 GRANT USAGE ON INTEGRATION SNOWFLAKE_INTELLIGENCE_EMAIL TO ROLE SYSADMIN;

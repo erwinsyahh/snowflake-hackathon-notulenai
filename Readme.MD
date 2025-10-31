@@ -31,11 +31,18 @@ AI_MEETING_COPILOT/
 **Proposed Solution**: 
 - The AI Meeting Copilot will ingest structured meeting transcripts to provide users with conversational access to summaries, action items, and other key details, boosting productivity and ensuring accountability.
 
+**Overview Deck & Demo Video**:
+- [Live Doc Here!](https://docs.google.com/presentation/d/1JVH9OdR_1GRp6TEkAwSjyfw9tq9wk3JH/edit?usp=sharing&ouid=111778263197664341898&rtpof=true&sd=true)
+- [Watch Video Here!](https://drive.google.com/file/d/1pZasdrQuTmN7Fyz6SZ164qrrx1vtk8jg/view?usp=sharing)
+
 ## Deployment Process
 
 The setup is automated via a shell script, requiring snowcli and a configured connections.toml file.
 
-- **Prerequisites**: The user must have the Snowflake CLI (snowcli) installed and configured.
+- **Prerequisites & Usage Note**: 
+    - The user must have the **Snowflake CLI (snowcli)** installed and configured.
+    - The user must have configured **connection** parameters for snow cli (e.g., `connections.toml`, etc.)
+    - To add new meeting to process, create a new directory inside `@MEETINGS_STAGE` and upload transcript (.docx, .txt, .json) and/or attachments(.pdf)
 
 - **Execution**: Running `./deploy.sh` will:
 
