@@ -1,0 +1,50 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+assets/meetings_stage/EXT_TTI_101025/MoM 10 Oct 2025.pdf
+sql/sandbox_worksheet.sql
+.gitignore
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+.venv/
+env/
+.env/
+env.bak/
+venv.bak/
+
+# IDE-specific files
+.vscode/
+.idea/
+
+# Local environment variables
+.env
+
+# Other
+*.log
+*.pot
+*.pyc

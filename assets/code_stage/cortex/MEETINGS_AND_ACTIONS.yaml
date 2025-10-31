@@ -1,0 +1,203 @@
+name: MEETINGS_AND_ACTIONS
+description: |
+  A semantic model for analyzing business meetings, participants, and assigned tasks.
+
+  The central table is MEETINGS, containing details like MEETING_NAME and MEETING_DATE_TIME.
+  
+  Key Relationships:
+  - To find attendees for a meeting, join MEETINGS to MEETING_PARTICIPANTS on MEETING_ID.
+  - To get attendee details, join MEETING_PARTICIPANTS to USERS on USER_ID.
+  - To find tasks from a meeting, join MEETINGS to ACTION_ITEMS on MEETING_ID.
+  - To find who a task is assigned to, join ACTION_ITEMS to USERS on ASSIGNED_TO -> USER_ID.
+
+  When asked about "my" tasks or meetings, filter by comparing the relevant USER_ID field to the CURRENT_USER() function.
+tables:
+  - name: USERS
+    description: Stores information about internal and external users. Each user is uniquely identified by USER_ID.
+    base_table:
+      database: SNOWFLAKE_INTELLIGENCE
+      schema: AGENTS
+      table: USERS
+    dimensions:
+      - name: FULL_NAME
+        description: The full name of the user.
+        expr: FULL_NAME
+        data_type: VARCHAR
+      - name: EMAIL
+        description: The email address of the user.
+        expr: EMAIL
+        data_type: VARCHAR
+      - name: IS_INTERNAL
+        description: A boolean flag indicating if the user is an internal employee.
+        expr: IS_INTERNAL
+        data_type: BOOLEAN
+      - name: USER_ID
+        description: The unique identifier for each user, which serves as the primary key.
+        expr: USER_ID
+        data_type: VARCHAR
+    primary_key:
+      columns:
+        - USER_ID
+
+  - name: MEETINGS
+    description: The central table containing metadata for each meeting, such as its name, date, and a summary.
+    base_table:
+      database: SNOWFLAKE_INTELLIGENCE
+      schema: AGENTS
+      table: MEETINGS
+    dimensions:
+      - name: MEETING_NAME
+        description: The official title or topic of the meeting.
+        expr: MEETING_NAME
+        data_type: VARCHAR
+      - name: SUMMARY
+        description: An AI-generated or manually entered summary of the meeting's key points.
+        expr: SUMMARY
+        data_type: TEXT
+      - name: RAW_FILE_PATH
+        description: The stage path to the original transcript or source file for the meeting.
+        expr: RAW_FILE_PATH
+        data_type: VARCHAR
+    time_dimensions:
+      - name: MEETING_DATE_TIME
+        description: The specific date and time the meeting occurred.
+        expr: MEETING_DATE_TIME
+        data_type: TIMESTAMP_NTZ
+    facts:
+      - name: MEETING_ID
+        description: The unique identifier for each meeting.
+        expr: MEETING_ID
+        data_type: NUMBER(38,0)
+    primary_key:
+      columns:
+        - MEETING_ID
+
+  - name: ACTION_ITEMS
+    description: Tracks specific tasks or action items assigned during meetings.
+    base_table:
+      database: SNOWFLAKE_INTELLIGENCE
+      schema: AGENTS
+      table: ACTION_ITEMS
+    dimensions:
+      - name: TASK_DESCRIPTION
+        description: A detailed description of the task to be completed.
+        expr: TASK_DESCRIPTION
+        data_type: VARCHAR
+      - name: ASSIGNED_TO
+        description: The USER_ID of the person responsible for the action item. Foreign key to the USERS table.
+        expr: ASSIGNED_TO
+        data_type: VARCHAR
+      - name: DUE_DATE_ORIGINAL
+        description: The original, often conversational, due date captured from the transcript (e.g., 'Next week').
+        expr: DUE_DATE_ORIGINAL
+        data_type: VARCHAR
+      - name: STATUS
+        description: The current status of the task (e.g., 'To Do', 'Done').
+        expr: STATUS
+        data_type: VARCHAR
+    time_dimensions:
+      - name: DUE_DATE
+        description: The parsed, formal due date for the action item.
+        expr: DUE_DATE
+        data_type: DATE
+    facts:
+      - name: ITEM_ID
+        description: The unique identifier for each action item.
+        expr: ITEM_ID
+        data_type: NUMBER(38,0)
+      - name: MEETING_ID
+        description: The identifier for the meeting where this action item was created. Foreign key to the MEETINGS table.
+        expr: MEETING_ID
+        data_type: NUMBER(38,0)
+    primary_key:
+      columns:
+        - ITEM_ID
+
+  - name: MEETING_PARTICIPANTS
+    description: A linking table that connects users to the meetings they attended.
+    base_table:
+      database: SNOWFLAKE_INTELLIGENCE
+      schema: AGENTS
+      table: MEETING_PARTICIPANTS
+    dimensions:
+      - name: USER_ID
+        description: The identifier of the user who attended the meeting. Foreign key to the USERS table.
+        expr: USER_ID
+        data_type: VARCHAR
+    facts:
+      - name: MEETING_ID
+        description: The identifier of the meeting that was attended. Foreign key to the MEETINGS table.
+        expr: MEETING_ID
+        data_type: NUMBER(38,0)
+    primary_key:
+      columns:
+        - MEETING_ID
+        - USER_ID
+
+  - name: MEETING_ATTACHMENTS
+    description: Stores paths and metadata for files attached to a specific meeting.
+    base_table:
+      database: SNOWFLAKE_INTELLIGENCE
+      schema: AGENTS
+      table: MEETING_ATTACHMENTS
+    dimensions:
+      - name: ATTACHMENT_FILE_PATH
+        description: The full stage path to the attachment file.
+        expr: ATTACHMENT_FILE_PATH
+        data_type: VARCHAR
+      - name: FILE_NAME
+        description: The name of the attachment file.
+        expr: FILE_NAME
+        data_type: VARCHAR
+      - name: FILE_TYPE
+        description: The type or extension of the file (e.g., 'pdf', 'docx').
+        expr: FILE_TYPE
+        data_type: VARCHAR
+    facts:
+      - name: ATTACHMENT_ID
+        description: The unique identifier for each attachment.
+        expr: ATTACHMENT_ID
+        data_type: NUMBER(38,0)
+      - name: MEETING_ID
+        description: The identifier of the meeting this file is attached to. Foreign key to the MEETINGS table.
+        expr: MEETING_ID
+        data_type: NUMBER(38,0)
+    primary_key:
+      columns:
+        - ATTACHMENT_ID
+        
+relationships:
+  - name: action_item_from_meeting
+    left_table: ACTION_ITEMS
+    right_table: MEETINGS
+    relationship_columns:
+      - left_column: MEETING_ID
+        right_column: MEETING_ID
+
+  - name: action_item_assigned_to
+    left_table: ACTION_ITEMS
+    right_table: USERS
+    relationship_columns:
+      - left_column: ASSIGNED_TO
+        right_column: USER_ID
+
+  - name: attachment_for_meeting
+    left_table: MEETING_ATTACHMENTS
+    right_table: MEETINGS
+    relationship_columns:
+      - left_column: MEETING_ID
+        right_column: MEETING_ID
+
+  - name: meeting_has_participant
+    left_table: MEETING_PARTICIPANTS
+    right_table: MEETINGS
+    relationship_columns:
+      - left_column: MEETING_ID
+        right_column: MEETING_ID
+
+  - name: participant_is_user
+    left_table: MEETING_PARTICIPANTS
+    right_table: USERS
+    relationship_columns:
+      - left_column: USER_ID
+        right_column: USER_ID
